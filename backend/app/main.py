@@ -1,25 +1,26 @@
-
 from fastapi import FastAPI
+from app.core.config import settings
 
 # Create the FastAPI application
 app = FastAPI(
-    title="PolicyPilot API",
+    title=settings.APP_NAME,
     description="AI-powered Regulatory and Policy Intelligence Platform",
-    version="1.0.0"
+    version=settings.APP_VERSION,
+    debug=settings.DEBUG
 )
 
-# Root endpoint
+
 @app.get("/")
 def home():
     return {
-        "message": "Welcome to PolicyPilot!",
+        "message": f"Welcome to {settings.APP_NAME}!",
         "status": "Backend is running"
     }
 
-# Health check endpoint
+
 @app.get("/health")
 def health_check():
     return {
         "status": "healthy",
-        "application": "PolicyPilot"
+        "application": settings.APP_NAME
     }
