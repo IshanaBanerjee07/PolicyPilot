@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from app.core.config import settings
+from app.api.v1.routes import health
+from app.api.v1.routes import documents
 
 # Create the FastAPI application
 app = FastAPI(
@@ -17,10 +19,14 @@ def home():
         "status": "Backend is running"
     }
 
+app.include_router(
+    health.router,
+    prefix="/api/v1",
+    tags=["Health"]
+)
 
-@app.get("/health")
-def health_check():
-    return {
-        "status": "healthy",
-        "application": settings.APP_NAME
-    }
+app.include_router(
+    documents.router,
+    prefix="/api/v1/documents",
+    tags=["Documents"]
+)
