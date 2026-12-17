@@ -20,3 +20,13 @@ class PDFParser:
         markdown_text = result.document.export_to_markdown()
 
         return markdown_text
+    
+    def parse_document(self, file_path: str):
+        path = Path(file_path)
+
+        if not path.exists():
+            raise FileNotFoundError(f"PDF not found: {file_path}")
+
+        result = self.converter.convert(str(path))
+
+        return result

@@ -14,3 +14,12 @@ class EmbeddingService:
         )
 
         return embedding.tolist()
+
+    def generate_embeddings(self, texts: list[str]):
+
+        embeddings = self.model.encode(
+            texts,
+            normalize_embeddings=True
+        )
+
+        return embeddings.tolist()
