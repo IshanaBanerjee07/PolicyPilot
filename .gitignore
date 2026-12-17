@@ -223,3 +223,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local development files
+.vscode/
+
+# PolicyPilot local storage
+storage/
+
+# Temporary files
+tatus

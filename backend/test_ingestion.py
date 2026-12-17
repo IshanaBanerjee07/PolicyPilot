@@ -16,6 +16,21 @@ def main():
     print("Total Chunks:", result["total_chunks"])
     print("Total Vectors:", result["total_vectors"])
 
+    # Test BM25 retrieval
+    print("\n--- BM25 RETRIEVAL TEST ---")
+
+    bm25_results = service.bm25_store.search(
+        query="What is machine learning?",
+        top_k=3,
+        document_id="test_document_001"
+    )
+
+    for i, result in enumerate(bm25_results):
+        print(f"\nResult {i + 1}")
+        print("Content:", result["text"])
+        print("Metadata:", result["metadata"])
+        print("BM25 Score:", result["score"])
+
 
 if __name__ == "__main__":
     main()

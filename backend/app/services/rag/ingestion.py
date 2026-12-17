@@ -3,6 +3,7 @@ from app.services.rag.normalized_document import create_normalized_document
 from app.services.rag.chunking import chunk_document
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.vector_store import VectorStore
+from app.services.rag.bm25_store import BM25Store
 
 class IngestionService:
 
@@ -10,6 +11,7 @@ class IngestionService:
         self.pdf_parser = PDFParser()
         self.embedding_service = EmbeddingService()
         self.vector_store = VectorStore()
+        self.bm25_store = BM25Store()
 
     def process_document(self, file_path: str, document_id: str):
 
@@ -60,6 +62,13 @@ class IngestionService:
             chunks=chunk_texts,
             embeddings=embeddings,
             metadatas=metadatas
+        )
+
+        # Step 8: Build BM25 keyword search index
+        self.bm25_store.add_documents(
+            chunks=chunk_texts,
+            metadatas=metadatas,
+            ids=chunk_ids
         )
 
         return {
