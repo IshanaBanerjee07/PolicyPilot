@@ -1,6 +1,6 @@
+import asyncio
 from app.services.rag.embeddings import EmbeddingService
 from app.services.rag.vector_store import VectorStore
-from app.services.rag.bm25_store import BM25Store
 from app.services.rag.reranker import Reranker
 from app.core.config import settings
 
@@ -39,18 +39,7 @@ class HybridRetriever:
 
         return ranked_results
 
-    def search(self, query, document_id, top_k=5, candidate_k=10):
-
-        # Step 1: Generate query embedding
-        query_embedding = self.embedding_service.generate_embedding(query)
-
-        # Step 2: Semantic retrieval using ChromaDB
-        semantic_results = self.vector_store.search(
-            query_embedding=query_embedding,
-            top_k=candidate_k,
-            document_id=document_id
-
-        )
+    def convert_semantic_results(self, semantic_results):
 
         semantic_chunks = []
 
@@ -62,19 +51,17 @@ class HybridRetriever:
                 "metadata": semantic_results["metadatas"][0][i]
             })
 
-        # Step 3: Keyword retrieval using BM25
-        keyword_results = self.bm25_store.search(
-            query=query,
-            top_k=candidate_k,
-            document_id=document_id
-        )
+        return semantic_chunks
 
-        # Step 4: Combine results using RRF
+    def process_results(self, semantic_chunks, keyword_results,
+                        query, top_k):
+
+        # Step 1: Combine results using RRF
         fused_results = self.reciprocal_rank_fusion(
             [semantic_chunks, keyword_results]
         )
 
-        # Step 5: Prepare candidates for Cross-Encoder
+        # Step 2: Prepare reranking candidates
         reranking_candidates = []
 
         for item in fused_results:
@@ -86,7 +73,7 @@ class HybridRetriever:
                 "rrf_score": item["score"]
             })
 
-        # Step 6: Rerank candidates using Cross-Encoder
+        # Step 3: Rerank using Cross-Encoder
         final_results = self.reranker.rerank(
             query=query,
             documents=reranking_candidates,
@@ -95,3 +82,75 @@ class HybridRetriever:
         )
 
         return final_results
+
+    def search(self, query, document_id, top_k=5, candidate_k=10):
+
+        """
+        Synchronous retrieval for existing callers.
+        """
+
+        query_embedding = self.embedding_service.generate_embedding(query)
+
+        semantic_results = self.vector_store.search(
+            query_embedding=query_embedding,
+            top_k=candidate_k,
+            document_id=document_id
+        )
+
+        semantic_chunks = self.convert_semantic_results(
+            semantic_results
+        )
+
+        keyword_results = self.bm25_store.search(
+            query=query,
+            top_k=candidate_k,
+            document_id=document_id
+        )
+
+        return self.process_results(
+            semantic_chunks,
+            keyword_results,
+            query,
+            top_k
+        )
+
+    async def asearch(self, query, document_id, top_k=5, candidate_k=10):
+
+        """
+        Asynchronous retrieval for LangGraph.
+        Dense and BM25 searches execute concurrently.
+        """
+
+        # Step 1: Generate query embedding
+        query_embedding = self.embedding_service.generate_embedding(query)
+
+        # Step 2: Execute both retrieval operations concurrently
+        semantic_results, keyword_results = await asyncio.gather(
+
+            asyncio.to_thread(
+                self.vector_store.search,
+                query_embedding=query_embedding,
+                top_k=candidate_k,
+                document_id=document_id
+            ),
+
+            asyncio.to_thread(
+                self.bm25_store.search,
+                query=query,
+                top_k=candidate_k,
+                document_id=document_id
+            )
+        )
+
+        # Step 3: Convert semantic results
+        semantic_chunks = self.convert_semantic_results(
+            semantic_results
+        )
+
+        # Step 4: Fuse and rerank
+        return self.process_results(
+            semantic_chunks,
+            keyword_results,
+            query,
+            top_k
+        )

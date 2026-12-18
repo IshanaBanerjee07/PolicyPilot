@@ -12,7 +12,8 @@ class ContextBuilder:
             metadata = result["metadata"]
 
             section_heading = metadata.get(
-                "section_heading", "Unknown Section"
+                "section_heading",
+                metadata.get("section", "Unknown Section")
             )
 
             document_id = metadata.get(
